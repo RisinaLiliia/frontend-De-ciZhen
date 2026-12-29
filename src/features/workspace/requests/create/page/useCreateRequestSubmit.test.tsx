@@ -1,5 +1,6 @@
 /** @vitest-environment happy-dom */
 import * as React from 'react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, render } from '@testing-library/react';
 
@@ -91,10 +92,16 @@ function setupSubmit(overrides: Partial<SubmitParams> = {}) {
     ...overrides,
   };
 
-  render(<SubmitProbe {...params} />);
+  const queryClient = new QueryClient();
+  render(
+    <QueryClientProvider client={queryClient}>
+      <SubmitProbe {...params} />
+    </QueryClientProvider>,
+  );
   expect(capturedSubmit).toBeTypeOf('function');
 
   return {
+    queryClient,
     push,
     onSubmitIntentChange,
     clearDraft,
@@ -168,6 +175,64 @@ describe('useCreateRequestSubmit', () => {
     expect(push).toHaveBeenCalledWith('/workspace?section=requests');
     expect(onSubmitIntentChange).toHaveBeenNthCalledWith(1, 'publish');
     expect(onSubmitIntentChange).toHaveBeenLastCalledWith(null);
+  });
+
+  it('invalidates cached market and owner views after publication', async () => {
+    const { queryClient } = setupSubmit();
+    const keys = [
+      ['workspace-requests', 'market'],
+      ['workspace-requests', 'my'],
+      ['workspace-public-snapshot', 'recent'],
+      ['workspace-private-overview', '30d'],
+      ['workspace-public-summary', 1],
+    ];
+    keys.forEach((key) => queryClient.setQueryData(key, []));
+
+    await act(async () => {
+      await capturedSubmit?.(buildValidValues(), buildSubmitEvent('publish'));
+    });
+
+    for (const key of keys) {
+      expect(queryClient.getQueryState(key)?.isInvalidated, key.join('/')).toBe(true);
+    }
+  });
+
+  it('resumes the saved draft instead of creating another when publish requires login', async () => {
+    publishMyRequestMock.mockRejectedValueOnce(new ApiError('Unauthorized', 401));
+    const { push, clearDraft } = setupSubmit();
+
+    await act(async () => {
+      await capturedSubmit?.(buildValidValues(), buildSubmitEvent('publish'));
+    });
+
+    expect(createRequestMock).toHaveBeenCalledTimes(1);
+    expect(publishMyRequestMock).toHaveBeenCalledWith('request-1');
+    const login = new URL(push.mock.calls[0][0], 'http://localhost');
+    expect(login.pathname).toBe('/auth/login');
+    const next = new URL(login.searchParams.get('next')!, login.origin);
+    expect(next.pathname).toBe('/workspace');
+    expect(next.searchParams.get('scope')).toBe('my');
+    expect(next.searchParams.get('mode')).toBe('edit');
+    expect(next.searchParams.get('requestId')).toBe('request-1');
+    expect(clearDraft).toHaveBeenCalledOnce();
+    expect(toastSuccessMock).not.toHaveBeenCalled();
+  });
+
+  it('keeps the existing draft editable if publication fails without expiring the session', async () => {
+    publishMyRequestMock.mockRejectedValueOnce(new ApiError('Unavailable', 503));
+    const { push, clearDraft } = setupSubmit();
+
+    await act(async () => {
+      await capturedSubmit?.(buildValidValues(), buildSubmitEvent('publish'));
+    });
+
+    const next = new URL(push.mock.calls[0][0], 'http://localhost');
+    expect(next.pathname).toBe('/workspace');
+    expect(next.searchParams.get('mode')).toBe('edit');
+    expect(next.searchParams.get('requestId')).toBe('request-1');
+    expect(clearDraft).toHaveBeenCalledOnce();
+    expect(toastErrorMock).toHaveBeenCalledWith('Unavailable');
+    expect(toastSuccessMock).not.toHaveBeenCalled();
   });
 
   it('redirects to login on API 401 and keeps resumable next path intent', async () => {

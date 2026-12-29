@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
-import type { WorkspacePublicOverviewDto } from '@/lib/api/dto/workspace';
+import type { ReviewOverviewDto } from '@/lib/api/dto/reviews';
+import type { CreateRequestDto, RequestResponseDto } from '@/lib/api/dto/requests';
+import type {
+  WorkspacePublicOverviewDto,
+  WorkspaceRequestsResponseDto,
+} from '@/lib/api/dto/workspace';
 import { buildPrivateOverview, buildWorkspaceRequestsResponse } from './helpers/workspaceRequests';
 import { dismissCookieConsentIfPresent } from './helpers/consent';
 
@@ -9,8 +14,8 @@ test('@critical authenticated user can log in, create and publish a request from
   let loggedIn = false;
   let createCalls = 0;
   let publishCalls = 0;
-  let createdRequestId = '';
-  let submittedRequest: unknown;
+  const createdRequestId = 'request-created-1';
+  let request: RequestResponseDto | undefined;
 
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
@@ -121,39 +126,28 @@ test('@critical authenticated user can log in, create and publish a request from
 
     if (path === '/api/requests/my' && route.request().method() === 'POST') {
       createCalls += 1;
-      const body = route.request().postDataJSON() as Record<string, unknown>;
-      submittedRequest = body;
-      createdRequestId = 'request-created-1';
-
-      return route.fulfill({
-        status: 201,
-        headers: jsonHeaders,
-        body: JSON.stringify({
-          id: createdRequestId,
-          title: body.title,
-          cityId: body.cityId,
-          serviceKey: body.serviceKey,
-        }),
-      });
+      const body = route.request().postDataJSON() as CreateRequestDto;
+      request = {
+        ...body,
+        id: createdRequestId,
+        createdAt: new Date().toISOString(),
+        status: 'draft',
+        clientId: 'user-client-1',
+      };
+      return route.fulfill({ status: 201, json: request });
     }
 
     if (
+      request &&
       path === `/api/requests/my/${createdRequestId}/publish` &&
       route.request().method() === 'POST'
     ) {
       publishCalls += 1;
-
-      return route.fulfill({
-        status: 200,
-        headers: jsonHeaders,
-        body: JSON.stringify({
-          id: createdRequestId,
-          status: 'published',
-        }),
-      });
+      request.status = 'published';
+      return route.fulfill({ json: request });
     }
     if (path === '/api/requests/my' && route.request().method() === 'GET') {
-      return route.fulfill({ json: [] });
+      return route.fulfill({ json: request ? [request] : [] });
     }
     if (path === '/api/presence/ping' && route.request().method() === 'POST') {
       return route.fulfill({
@@ -163,18 +157,56 @@ test('@critical authenticated user can log in, create and publish a request from
       });
     }
 
+    const published = request?.status === 'published' ? request : undefined;
     if (path === '/api/workspace/requests') {
-      return route.fulfill({ json: buildWorkspaceRequestsResponse() });
+      const board: WorkspaceRequestsResponseDto = buildWorkspaceRequestsResponse();
+      board.scope = url.searchParams.get('scope') === 'market' ? 'market' : 'my';
+      board.filters.state = 'all';
+      if (published) {
+        const title = published.title ?? '';
+        board.list.total = 1;
+        board.summary.items[0].value = 1;
+        board.list.items.push({
+          id: published.id,
+          requestId: published.id,
+          role: 'customer',
+          title,
+          state: 'open',
+          stateLabel: 'Published',
+          progress: { currentStep: 'request', steps: [] },
+          quickActions: [],
+          requestPreview: {
+            title,
+            href: `/requests/${published.id}`,
+            categoryLabel: 'Window cleaning',
+            priceLabel: 'Negotiable',
+            tags: [],
+          },
+          status: { actions: [] },
+          decision: {
+            needsAction: false,
+            actionType: 'none',
+            actionPriority: 0,
+            actionPriorityLevel: 'none',
+          },
+        });
+      }
+      return route.fulfill({ json: board });
     }
 
     if (path === '/api/workspace/public') {
       const updatedAt = new Date().toISOString();
       const overview = {
         updatedAt,
-        summary: { totalPublishedRequests: 0, totalActiveProviders: 0 },
+        summary: { totalPublishedRequests: published ? 1 : 0, totalActiveProviders: 0 },
         activity: { range: '30d', interval: 'day', source: 'real', data: [], updatedAt },
         cityActivity: { totalActiveCities: 0, totalActiveRequests: 0, items: [] },
-        requests: { items: [], total: 0, page: 1, limit: 20 },
+        requests: {
+          items: published ? [published] : [],
+          total: published ? 1 : 0,
+          page: 1,
+          limit: 20,
+        },
       } satisfies WorkspacePublicOverviewDto;
       return route.fulfill({ json: overview });
     }
@@ -183,6 +215,22 @@ test('@critical authenticated user can log in, create and publish a request from
       return route.fulfill({ json: buildPrivateOverview('user-client-1') });
     }
 
+    if (path === '/api/reviews/platform/overview') {
+      const overview: ReviewOverviewDto = {
+        items: [],
+        total: 0,
+        limit: Number(url.searchParams.get('limit') ?? 20),
+        offset: 0,
+        summary: {
+          total: 0,
+          averageRating: 0,
+          distribution: { '1': 0, '2': 0, '3': 0, '4': 0, '5': 0 },
+        },
+      };
+      return route.fulfill({ json: overview });
+    }
+
+    // A missing analytics response must not block request creation.
     if (path === '/api/workspace/statistics') {
       return route.fulfill({
         status: 200,
@@ -257,7 +305,12 @@ test('@critical authenticated user can log in, create and publish a request from
       !url.searchParams.has('mode'),
   );
   expect(loggedIn).toBe(true);
-  expect(submittedRequest).toMatchObject({
+  await expect(
+    page
+      .locator(`[data-request-id="${createdRequestId}"]`)
+      .getByText('Window cleaning in apartment', { exact: true }),
+  ).toBeVisible();
+  expect(request).toMatchObject({
     title: 'Window cleaning in apartment',
     serviceKey: 'window-cleaning',
     cityId: 'berlin',
