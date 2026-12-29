@@ -170,6 +170,7 @@ test('@critical authenticated user can log in, create and publish a request from
           id: published.id,
           requestId: published.id,
           role: 'customer',
+          category: 'Cleaning',
           title,
           state: 'open',
           stateLabel: 'Published',

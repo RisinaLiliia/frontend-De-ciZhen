@@ -63,8 +63,9 @@ jobs:
         run: npm run security:audit
         continue-on-error: true
 
+  # Playwright 1.58.2 cannot install Chromium dependencies on Ubuntu 26.04.
   e2e-critical:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     needs: quality
     env:
@@ -99,7 +100,7 @@ jobs:
           retention-days: 7
 
   a11y-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: quality
     env:
