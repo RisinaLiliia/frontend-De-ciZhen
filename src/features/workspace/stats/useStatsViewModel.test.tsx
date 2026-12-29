@@ -7,7 +7,6 @@ import type {
   WorkspacePrivateOverviewDto,
   WorkspaceStatisticsRange,
 } from '@/lib/api/dto/workspace';
-import { normalizeWorkspaceDecisionDashboardResponse } from './statisticsDecisionDashboard.contract';
 import type { WorkspaceStatisticsDecisionDashboardDto } from './statisticsDecisionDashboard.contract';
 import type { WorkspaceStatisticsOverviewSourceDto } from './statisticsModel.types';
 import { useWorkspaceStatsViewModel } from './useStatsViewModel';
@@ -803,9 +802,6 @@ function Probe({
     cityId: null,
     categoryKey: null,
   };
-  const normalizedData = data
-    ? normalizeWorkspaceDecisionDashboardResponse(data, resolvedFilters)
-    : undefined;
   const model = useWorkspaceStatsViewModel({
     locale: 'de',
     privateOverview,
@@ -818,7 +814,7 @@ function Probe({
     setCityListPage: () => undefined,
     setViewerMode: () => undefined,
     resetFilters: () => undefined,
-    data: normalizedData,
+    data,
     isLoading,
     isError,
     hasBackgroundError,
@@ -995,11 +991,7 @@ describe('useWorkspaceStatsViewModel', () => {
   });
 
   it('prefers backend recommendation sections for the personalized right rail', () => {
-    const data = normalizeWorkspaceDecisionDashboardResponse(createPersonalizedOverviewData(), {
-      period: '30d',
-      cityId: null,
-      categoryKey: null,
-    });
+    const data = createPersonalizedOverviewData();
 
     data.risks = {
       title: 'Backend Risiken',
@@ -1081,11 +1073,7 @@ describe('useWorkspaceStatsViewModel', () => {
   });
 
   it('prefers canonical funnelComparison summary over legacy profile gap fallback', () => {
-    const data = normalizeWorkspaceDecisionDashboardResponse(createPersonalizedOverviewData(), {
-      period: '30d',
-      cityId: null,
-      categoryKey: null,
-    });
+    const data = createPersonalizedOverviewData();
 
     if (!data.funnelComparison) {
       throw new Error('fixture should expose funnelComparison');
@@ -1106,11 +1094,7 @@ describe('useWorkspaceStatsViewModel', () => {
   });
 
   it('derives personalized funnel summary and conversion from canonical funnelComparison stages', () => {
-    const data = normalizeWorkspaceDecisionDashboardResponse(createPersonalizedOverviewData(), {
-      period: '30d',
-      cityId: null,
-      categoryKey: null,
-    });
+    const data = createPersonalizedOverviewData();
 
     data.profileFunnel = {
       ...data.profileFunnel,
@@ -1127,11 +1111,7 @@ describe('useWorkspaceStatsViewModel', () => {
   });
 
   it('builds personalized funnel shape from canonical funnelComparison market stages', () => {
-    const data = normalizeWorkspaceDecisionDashboardResponse(createPersonalizedOverviewData(), {
-      period: '30d',
-      cityId: null,
-      categoryKey: null,
-    });
+    const data = createPersonalizedOverviewData();
 
     data.profileFunnel = {
       ...data.profileFunnel,
@@ -1258,11 +1238,7 @@ describe('useWorkspaceStatsViewModel', () => {
   });
 
   it('keeps selected city and category available in options when backend returns sparse filter lists', () => {
-    const normalized = normalizeWorkspaceDecisionDashboardResponse(createOverviewData(), {
-      period: '30d',
-      cityId: 'mannheim-id',
-      categoryKey: 'cleaning',
-    });
+    const normalized = createOverviewData();
     const sparseOptionsData: WorkspaceStatisticsDecisionDashboardDto = {
       ...normalized,
       filterOptions: {
@@ -1430,11 +1406,7 @@ describe('useWorkspaceStatsViewModel', () => {
   });
 
   it('prefers backend activityComparison series over private overview fallback overlays', () => {
-    const data = normalizeWorkspaceDecisionDashboardResponse(createPersonalizedOverviewData(), {
-      period: '30d',
-      cityId: null,
-      categoryKey: null,
-    });
+    const data = createPersonalizedOverviewData();
 
     data.activityComparison = {
       title: 'Aktivität der Plattform',

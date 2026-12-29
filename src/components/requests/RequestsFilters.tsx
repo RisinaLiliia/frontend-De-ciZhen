@@ -4,7 +4,6 @@
 import {
   WorkspaceFilterControls,
   WorkspaceFilters,
-  WorkspaceResultsSummary,
 } from '@/features/workspace/shared';
 import type {
   RequestsFilterControlsProps,

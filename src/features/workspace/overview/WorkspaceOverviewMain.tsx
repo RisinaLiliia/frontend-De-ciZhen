@@ -11,7 +11,6 @@ import type { TopProviderItem } from '@/components/providers/TopProvidersPanel';
 import { MoreDotsLink } from '@/components/ui/MoreDotsLink';
 import type { I18nKey } from '@/lib/i18n/keys';
 import { I18N_KEYS } from '@/lib/i18n/keys';
-import type { Locale } from '@/lib/i18n/t';
 import { buildWorkspaceHref } from '@/features/workspace/navigation/workspaceLinks';
 import { buildWorkspaceRequestDetailHref } from '@/features/workspace/requests/workspaceRequestRoute.model';
 import { CardSkeletonList } from '@/features/workspace/requests/RequestsViewStates';
@@ -21,7 +20,6 @@ import type { WorkspaceStatisticsModel } from '@/features/workspace/stats';
 import { StatisticsDemandPanelSection } from '@/features/workspace/stats/StatisticsSections';
 
 type WorkspaceOverviewMainProps = {
-  locale: Locale;
   t: (key: I18nKey) => string;
   currentSearch: string;
   statisticsModel: WorkspaceStatisticsModel;
@@ -120,13 +118,11 @@ function resolveCompetitionLabel(params: {
 }
 
 function WorkspaceOpportunityCards({
-  locale,
   currentSearch,
   copy,
   requestsState,
   statisticsModel,
 }: {
-  locale: Locale;
   currentSearch: string;
   copy: ReturnType<typeof getOverviewCopy>;
   requestsState: WorkspaceOverviewMainProps['activeOffersState'];
@@ -209,7 +205,6 @@ function WorkspaceOpportunityCards({
 }
 
 export function WorkspaceOverviewMain({
-  locale,
   t,
   currentSearch,
   statisticsModel,
@@ -294,7 +289,6 @@ export function WorkspaceOverviewMain({
             <MoreDotsLink href={analysisHref} label={copy.offersCta} />
           </div>
           <WorkspaceOpportunityCards
-            locale={locale}
             currentSearch={currentSearch}
             copy={copy}
             requestsState={activeOffersState}

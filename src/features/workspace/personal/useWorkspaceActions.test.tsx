@@ -151,7 +151,10 @@ describe('useWorkspaceActions', () => {
       expect(publishMyRequestMock).toHaveBeenCalledWith('req-1');
       expect(toastSuccessMock).toHaveBeenCalledWith(I18N_KEYS.client.requestPublished);
       expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['requests-explorer-public'] });
-      expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['workspace-public-overview'] });
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['workspace-public-snapshot'] });
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['workspace-public-summary'] });
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['workspace-requests'] });
+      expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['workspace-private-overview'] });
       expect(invalidateQueriesSpy).toHaveBeenCalledWith({ queryKey: ['home-nearby-requests'] });
     });
   });
