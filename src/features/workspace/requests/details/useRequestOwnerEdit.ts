@@ -6,6 +6,7 @@ import { ApiError } from '@/lib/api/http-error';
 import { I18N_KEYS, type I18nKey } from '@/lib/i18n/keys';
 import type { RequestResponseDto } from '@/lib/api/dto/requests';
 import { workspaceQK } from '@/features/workspace/data';
+import { buildWorkspaceOwnerRequestMutationQueryKeys } from '@/features/workspace/data/workspaceInvalidation.model';
 
 type Translate = (key: I18nKey) => string;
 
@@ -208,14 +209,9 @@ export function useRequestOwnerEdit({
       qc.setQueriesData({ queryKey: workspaceQK.requestsLatestPrefix() }, patchCollection);
       qc.setQueriesData({ queryKey: workspaceQK.requestSimilarPrefix() }, patchCollection);
 
-      qc.invalidateQueries({ queryKey: workspaceQK.requestsExplorerPublicPrefix() });
-      qc.invalidateQueries({ queryKey: workspaceQK.requestsPublicPrefix() });
-      qc.invalidateQueries({ queryKey: workspaceQK.requestsMy() });
-      qc.invalidateQueries({ queryKey: workspaceQK.workspaceRequestsPrefix() });
-      qc.invalidateQueries({ queryKey: workspaceQK.workspacePrivateOverviewPrefix() });
-      qc.invalidateQueries({ queryKey: workspaceQK.requestsLatestPrefix() });
-      qc.invalidateQueries({ queryKey: workspaceQK.requestSimilarPrefix() });
-      qc.invalidateQueries({ queryKey: workspaceQK.homeNearbyRequestsPrefix() });
+      for (const queryKey of buildWorkspaceOwnerRequestMutationQueryKeys()) {
+        void qc.invalidateQueries({ queryKey });
+      }
 
       setIsOwnerEditMode(false);
       toast.success(
