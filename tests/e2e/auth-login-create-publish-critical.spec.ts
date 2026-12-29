@@ -1,20 +1,24 @@
 import { expect, test } from '@playwright/test';
+import type { WorkspacePublicOverviewDto } from '@/lib/api/dto/workspace';
+import { buildPrivateOverview, buildWorkspaceRequestsResponse } from './helpers/workspaceRequests';
 import { dismissCookieConsentIfPresent } from './helpers/consent';
 
-test('@critical authenticated user can login and create request from workspace', async ({ page }) => {  let createCalls = 0;
+test('@critical authenticated user can log in, create and publish a request from workspace', async ({
+  page,
+}) => {
+  let loggedIn = false;
+  let createCalls = 0;
   let publishCalls = 0;
   let createdRequestId = '';
+  let submittedRequest: unknown;
 
   await page.route('**/api/**', async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
     const jsonHeaders = { 'content-type': 'application/json' };
 
-    if (route.request().method() === 'POST') {
-      console.log(`POST called: ${path}`);
-    }
-
     if (path === '/api/auth/refresh') {
+      if (!loggedIn) return route.fulfill({ status: 401, json: { message: 'Unauthorized' } });
       return route.fulfill({
         status: 200,
         headers: jsonHeaders,
@@ -25,7 +29,8 @@ test('@critical authenticated user can login and create request from workspace',
       });
     }
 
-    if (path === '/api/auth/login') {
+    if (path === '/api/auth/login' && route.request().method() === 'POST') {
+      loggedIn = true;
       return route.fulfill({
         status: 200,
         headers: jsonHeaders,
@@ -117,6 +122,7 @@ test('@critical authenticated user can login and create request from workspace',
     if (path === '/api/requests/my' && route.request().method() === 'POST') {
       createCalls += 1;
       const body = route.request().postDataJSON() as Record<string, unknown>;
+      submittedRequest = body;
       createdRequestId = 'request-created-1';
 
       return route.fulfill({
@@ -147,37 +153,7 @@ test('@critical authenticated user can login and create request from workspace',
       });
     }
     if (path === '/api/requests/my' && route.request().method() === 'GET') {
-      return route.fulfill({
-        status: 200,
-        headers: jsonHeaders,
-        body: JSON.stringify({
-          list: {
-            items: [],
-            total: 0,
-            page: 1,
-            limit: 20,
-          },
-
-          summary: {
-            items: [
-              { key: 'all', value: 0 },
-              { key: 'active', value: 0 },
-              { key: 'execution', value: 0 },
-              { key: 'completed', value: 0 },
-            ],
-          },
-
-          filters: {},
-          pagination: {
-            page: 1,
-            limit: 20,
-            total: 0,
-            pages: 1,
-          },
-
-          rightRail: null,
-        }),
-      });
+      return route.fulfill({ json: [] });
     }
     if (path === '/api/presence/ping' && route.request().method() === 'POST') {
       return route.fulfill({
@@ -188,67 +164,23 @@ test('@critical authenticated user can login and create request from workspace',
     }
 
     if (path === '/api/workspace/requests') {
-      return route.fulfill({
-        status: 200,
-        headers: jsonHeaders,
-        body: JSON.stringify({
-          items: [],
-          total: 0,
-          page: 1,
-          limit: 20,
-          filters: {},
-          summary: {
-            total: 0,
-            active: 0,
-            execution: 0,
-            completed: 0,
-          },
-          rightRail: null,
-        }),
-      });
+      return route.fulfill({ json: buildWorkspaceRequestsResponse() });
     }
 
     if (path === '/api/workspace/public') {
-      return route.fulfill({
-        status: 200,
-        headers: jsonHeaders,
-        body: JSON.stringify({
-          overview: null,
-          requests: null,
-          providers: null,
-          statistics: null,
-        }),
-      });
+      const updatedAt = new Date().toISOString();
+      const overview = {
+        updatedAt,
+        summary: { totalPublishedRequests: 0, totalActiveProviders: 0 },
+        activity: { range: '30d', interval: 'day', source: 'real', data: [], updatedAt },
+        cityActivity: { totalActiveCities: 0, totalActiveRequests: 0, items: [] },
+        requests: { items: [], total: 0, page: 1, limit: 20 },
+      } satisfies WorkspacePublicOverviewDto;
+      return route.fulfill({ json: overview });
     }
 
     if (path === '/api/workspace/private') {
-      return route.fulfill({
-        status: 200,
-        headers: jsonHeaders,
-        body: JSON.stringify({
-          viewer: {
-            id: 'client-user',
-            email: 'client@test.com',
-            role: 'client',
-
-            asClient: {
-              id: 'client-profile',
-              profileCompleted: true,
-            },
-
-            asProvider: null,
-          },
-
-          permissions: {
-            canCreateRequests: true,
-            canPublishRequests: true,
-          },
-
-          workspace: {
-            mode: 'client',
-          },
-        }),
-      });
+      return route.fulfill({ json: buildPrivateOverview('user-client-1') });
     }
 
     if (path === '/api/workspace/statistics') {
@@ -268,7 +200,11 @@ test('@critical authenticated user can login and create request from workspace',
     });
   });
 
-  const schedule = encodeURIComponent(JSON.stringify({ mode: 'once', date: '2026-04-12' }));
+  const date = new Date();
+  date.setUTCDate(date.getUTCDate() + 7);
+  const schedule = encodeURIComponent(
+    JSON.stringify({ mode: 'once', date: date.toISOString().slice(0, 10) }),
+  );
   const nextPath = `/workspace?section=requests&scope=my&mode=create&service=window-cleaning&city=berlin&schedule=${schedule}`;
 
   await page.goto(`/auth/login?next=${encodeURIComponent(nextPath)}`);
@@ -299,11 +235,9 @@ test('@critical authenticated user can login and create request from workspace',
   const titleInput = page.locator('input[name="title"]');
 
   await expect(titleInput).toBeVisible();
-  await expect(titleInput).toBeVisible();
-  await expect(titleInput).toBeVisible();
   await titleInput.fill('Window cleaning in apartment');
 
-  const requestForm = page.getByRole('region', { name: /Describe your request/i });
+  const requestForm = page.locator('form').filter({ has: titleInput });
 
   await requestForm.getByLabel('Category', { exact: true }).click();
   await page.getByRole('option', { name: /Cleaning/i }).click();
@@ -314,13 +248,20 @@ test('@critical authenticated user can login and create request from workspace',
   await subcategorySelect.click();
   await page.getByRole('option', { name: /Window cleaning/i }).click();
 
-  await page.locator('button[type="submit"][value="publish"]').click();
+  await requestForm.locator('button[type="submit"][value="publish"]').click();
 
-  await expect.poll(() => new URL(page.url()).pathname).toBe('/workspace');
-
-  const url = new URL(page.url());
-
-  expect(url.searchParams.get('section')).toBe('requests');
+  await expect(page).toHaveURL(
+    (url) =>
+      url.pathname === '/workspace' &&
+      url.searchParams.get('section') === 'requests' &&
+      !url.searchParams.has('mode'),
+  );
+  expect(loggedIn).toBe(true);
+  expect(submittedRequest).toMatchObject({
+    title: 'Window cleaning in apartment',
+    serviceKey: 'window-cleaning',
+    cityId: 'berlin',
+  });
   expect(createCalls).toBe(1);
-  expect(publishCalls).toBeGreaterThanOrEqual(0);
+  expect(publishCalls).toBe(1);
 });
