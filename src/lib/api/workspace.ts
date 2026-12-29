@@ -6,6 +6,7 @@ import type {
   WorkspaceProfileDto,
   WorkspacePrivateOverviewDto,
   WorkspaceActionsResponseDto,
+  WorkspaceChatResponseDto,
   WorkspaceProvidersResponseDto,
   WorkspaceProvidersViewerModeDto,
   WorkspacePublicOverviewDto,
@@ -18,7 +19,7 @@ import type {
   WorkspaceRequestsStateDto,
   WorkspaceStatisticsOverviewDto,
   WorkspaceStatisticsRange,
-  WorkspaceStatisticsViewerMode,
+  StatisticsViewerMode,
 } from '@/lib/api/dto/workspace';
 
 export type WorkspacePublicOverviewQuery = {
@@ -127,17 +128,25 @@ export function getWorkspaceProviders(query: WorkspaceProvidersQuery = {}) {
 export type WorkspaceReviewsQuery = {
   range?: WorkspaceRequestsPeriodDto;
   sort?: 'created_desc' | 'rating_desc';
+  page?: number;
+  limit?: number;
 };
 
 export function getWorkspaceReviews(query: WorkspaceReviewsQuery = {}) {
   const qs = new URLSearchParams();
   if (query.range) qs.set('range', query.range);
   if (query.sort) qs.set('sort', query.sort);
+  if (typeof query.page === 'number') qs.set('page', String(Math.max(1, Math.trunc(query.page))));
+  if (typeof query.limit === 'number') qs.set('limit', String(Math.min(100, Math.max(1, Math.trunc(query.limit)))));
   return apiGet<WorkspaceReviewsResponseDto>(`/workspace/reviews${qs.toString() ? `?${qs.toString()}` : ''}`);
 }
 
 export function getWorkspaceActions() {
   return apiGet<WorkspaceActionsResponseDto>('/workspace/actions');
+}
+
+export function getWorkspaceChat() {
+  return apiGet<WorkspaceChatResponseDto>('/workspace/chat');
 }
 
 export type WorkspaceStatisticsQuery = {
@@ -146,7 +155,7 @@ export type WorkspaceStatisticsQuery = {
   regionId?: string | null;
   categoryKey?: string | null;
   subcategoryKey?: string | null;
-  viewerMode?: WorkspaceStatisticsViewerMode | null;
+  viewerMode?: StatisticsViewerMode | null;
   citiesPage?: number;
   citiesLimit?: number;
 };

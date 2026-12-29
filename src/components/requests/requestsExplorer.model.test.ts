@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest';
 import type { OfferDto } from '@/lib/api/dto/offers';
 import {
   buildRequestsExplorerNextPath,
-  buildRequestsExplorerProvidersContentProps,
   buildRequestsExplorerRequestsContentProps,
   buildOffersByRequestMap,
   hasDefaultPublicFilter,
@@ -56,7 +55,7 @@ describe('requestsExplorer.model', () => {
     );
   });
 
-  it('projects shared explorer filters and builds providers content props', () => {
+  it('projects shared explorer filters', () => {
     const sharedFilters = pickRequestsExplorerSharedFilters({
       categoryOptions: [{ value: 'all', label: 'All categories' }],
       serviceOptions: [{ value: 'design', label: 'Design' }],
@@ -80,31 +79,9 @@ describe('requestsExplorer.model', () => {
       setPage: () => {},
     } satisfies RequestsExplorerSharedFilters);
 
-    const providersContent = buildRequestsExplorerProvidersContentProps({
-      t: (key) => key,
-      locale: 'de',
-      sharedFilters,
-      providersData: {
-        totalProvidersLabel: '12',
-        totalProviderPages: 3,
-        emptyTitle: 'No providers',
-        emptyHint: 'Adjust filters',
-        providersListDensity: 'double',
-        isProvidersLoading: false,
-        isProvidersError: false,
-        filteredProvidersCount: 12,
-        providerCards: [],
-        favoriteProviderIds: new Set(['provider-1']),
-        pendingFavoriteProviderIds: new Set(['provider-2']),
-        toggleProviderFavorite: () => {},
-      },
-      showFilterControls: false,
-    });
-
     expect(sharedFilters.page).toBe(2);
-    expect(providersContent.onSetPage).toBe(sharedFilters.setPage);
-    expect(providersContent.providersListDensity).toBe('double');
-    expect(providersContent.showFilterControls).toBe(false);
+    expect(sharedFilters.setPage).toBeTypeOf('function');
+    expect(sharedFilters.categoryOptions).toEqual([{ value: 'all', label: 'All categories' }]);
   });
 
   it('builds requests content props from shared filter and request state', () => {
@@ -168,14 +145,8 @@ describe('requestsExplorer.model', () => {
     expect(requestsContent.topBar).toEqual({ kind: 'filters' });
   });
 
-  it('passes summary strip surface props through the shared requests content builder', () => {
+  it('keeps summary top bar mode without legacy summary strip props', () => {
     const setPage = () => {};
-    const summaryStripProps = {
-      locale: 'de' as const,
-      items: [{ key: 'all' as const, label: 'Alle', value: 8, isHighlighted: true }],
-      onSelect: () => {},
-      variant: 'market' as const,
-    };
 
     const requestsContent = buildRequestsExplorerRequestsContentProps({
       t: (key) => key,
@@ -221,12 +192,8 @@ describe('requestsExplorer.model', () => {
       formatDate: new Intl.DateTimeFormat('de-DE'),
       formatPrice: new Intl.NumberFormat('de-DE', { style: 'currency', currency: 'EUR' }),
       showTopFilters: false,
-      summaryStripProps,
-      isSummaryStripLoading: true,
     });
 
-    expect(requestsContent.summaryStripProps).toEqual(summaryStripProps);
-    expect(requestsContent.isSummaryStripLoading).toBe(true);
     expect(requestsContent.topBar).toEqual({ kind: 'summary' });
   });
 });

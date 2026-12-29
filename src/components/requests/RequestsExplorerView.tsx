@@ -4,26 +4,34 @@ import * as React from 'react';
 import { BackButton } from '@/components/layout/BackButton';
 
 type RequestsExplorerViewProps = {
-  isProvidersView: boolean;
+  layoutVariant?: 'default' | 'workspace';
   showBack: boolean;
   backHref: string;
-  providersContent: React.ReactNode;
-  requestsContent: React.ReactNode;
+  content: React.ReactNode;
 };
 
 export function RequestsExplorerView({
-  isProvidersView,
+  layoutVariant = 'default',
   showBack,
   backHref,
-  providersContent,
-  requestsContent,
+  content,
 }: RequestsExplorerViewProps) {
-  return (
-    <section className="stack-sm">
+  const body = (
+    <>
       {showBack ? (
         <BackButton fallbackHref={backHref} />
       ) : null}
-      {isProvidersView ? providersContent : requestsContent}
+      {content}
+    </>
+  );
+
+  if (layoutVariant === 'workspace') {
+    return <div className="workspace-explorer-shell">{body}</div>;
+  }
+
+  return (
+    <section className="stack-sm">
+      {body}
     </section>
   );
 }

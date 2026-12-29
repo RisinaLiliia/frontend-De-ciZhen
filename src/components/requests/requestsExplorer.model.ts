@@ -1,7 +1,6 @@
 import type { OfferDto } from '@/lib/api/dto/offers';
 import type {
   RequestsExplorerCatalogIndex,
-  RequestsExplorerProvidersContentProps,
   RequestsExplorerRequestsContentProps,
   RequestsExplorerSharedFilters,
 } from '@/components/requests/requestsExplorer.types';
@@ -45,28 +44,6 @@ export function resolveTotalPages(totalResults: number, limit: number) {
 
 type SearchParamsLike = { toString: () => string } | null | undefined;
 
-type BuildProvidersContentArgs = {
-  t: (key: I18nKey) => string;
-  locale: Locale;
-  sharedFilters: RequestsExplorerSharedFilters;
-  providersData: {
-    totalProvidersLabel: string;
-    totalProviderPages: number;
-    emptyTitle: string;
-    emptyHint: string;
-    providersListDensity: RequestsListDensity;
-    isProvidersLoading: boolean;
-    isProvidersError: boolean;
-    filteredProvidersCount: number;
-    providerCards: RequestsExplorerProvidersContentProps['providerCards'];
-    favoriteProviderIds: Set<string>;
-    pendingFavoriteProviderIds: Set<string>;
-    toggleProviderFavorite: (providerId: string) => void | Promise<void>;
-  };
-  onListDensityChange?: (value: RequestsListDensity) => void;
-  showFilterControls: boolean;
-};
-
 type BuildRequestsContentArgs = {
   t: (key: I18nKey) => string;
   locale: Locale;
@@ -93,8 +70,6 @@ type BuildRequestsContentArgs = {
   formatPrice: Intl.NumberFormat;
   onListDensityChange?: (value: RequestsListDensity) => void;
   showTopFilters: boolean;
-  summaryStripProps?: RequestsExplorerRequestsContentProps['summaryStripProps'];
-  isSummaryStripLoading?: boolean;
 };
 
 export function buildRequestsExplorerNextPath(pathname: string, searchParams: SearchParamsLike) {
@@ -129,36 +104,6 @@ export function pickRequestsExplorerSharedFilters(
   };
 }
 
-export function buildRequestsExplorerProvidersContentProps({
-  t,
-  locale,
-  sharedFilters,
-  providersData,
-  onListDensityChange,
-  showFilterControls,
-}: BuildProvidersContentArgs): RequestsExplorerProvidersContentProps {
-  return {
-    t,
-    locale,
-    ...sharedFilters,
-    totalProvidersLabel: providersData.totalProvidersLabel,
-    totalProviderPages: providersData.totalProviderPages,
-    emptyTitle: providersData.emptyTitle,
-    emptyHint: providersData.emptyHint,
-    onSetPage: sharedFilters.setPage,
-    providersListDensity: providersData.providersListDensity,
-    onListDensityChange: onListDensityChange ?? (() => undefined),
-    isProvidersLoading: providersData.isProvidersLoading,
-    isProvidersError: providersData.isProvidersError,
-    filteredProvidersCount: providersData.filteredProvidersCount,
-    providerCards: providersData.providerCards,
-    favoriteProviderIds: providersData.favoriteProviderIds,
-    pendingFavoriteProviderIds: providersData.pendingFavoriteProviderIds,
-    onToggleProviderFavorite: providersData.toggleProviderFavorite,
-    showFilterControls,
-  };
-}
-
 export function buildRequestsExplorerRequestsContentProps({
   t,
   locale,
@@ -170,8 +115,6 @@ export function buildRequestsExplorerRequestsContentProps({
   formatPrice,
   onListDensityChange,
   showTopFilters,
-  summaryStripProps,
-  isSummaryStripLoading,
 }: BuildRequestsContentArgs): RequestsExplorerRequestsContentProps {
   return {
     t,
@@ -199,7 +142,5 @@ export function buildRequestsExplorerRequestsContentProps({
     formatDate,
     formatPrice,
     onListDensityChange,
-    summaryStripProps,
-    isSummaryStripLoading,
   };
 }

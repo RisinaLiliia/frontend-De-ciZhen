@@ -1,0 +1,20 @@
+/* src/styles/tokens/shadows.css */
+:root {
+  --shadow-none: none;
+  --shadow-focus: 0 0 0 3px
+    color-mix(in oklab, var(--color-primary) 24%, transparent);
+
+  --workspace-control-shell-shadow: var(--shadow-card);
+  --workspace-control-embedded-shadow: var(--shadow-card);
+
+  --workspace-mobile-nav-card-shadow: var(--shadow-card);
+  --workspace-mobile-nav-card-shadow-hover: var(--shadow-card-hover);
+  --workspace-mobile-nav-card-shadow-active: var(--shadow-card-hover);
+
+  --topbar-nav-surface-shadow: var(--shadow-card);
+
+  --personal-nav-item-shadow: var(--shadow-card);
+  --personal-nav-dock-item-shadow: var(--shadow-card);
+  --personal-nav-dock-item-shadow-hover: var(--shadow-card-hover);
+  --personal-nav-dock-item-shadow-active: var(--shadow-card-hover);
+}

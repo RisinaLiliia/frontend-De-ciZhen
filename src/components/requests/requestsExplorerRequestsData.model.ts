@@ -3,12 +3,12 @@ import type { PublicRequestsResponseDto, RequestResponseDto } from '@/lib/api/dt
 import type { PublicRequestsFilter } from '@/lib/api/requests';
 import type { Locale } from '@/lib/i18n/t';
 import { hasDefaultPublicFilter } from '@/components/requests/requestsExplorer.model';
-import { workspaceQK } from '@/features/workspace/requests/queryKeys';
+import { workspaceQK } from '@/features/workspace/data';
+import { buildWorkspaceRequestOverlayHref } from '@/features/workspace/requests/workspaceRequestRoute.model';
 
 type BuildPublicRequestsQueryStateArgs = {
   filter: PublicRequestsFilter;
   locale: Locale;
-  isProvidersView: boolean;
   preferInitialPublicRequests: boolean;
   initialPublicRequests?: PublicRequestsResponseDto;
 };
@@ -41,7 +41,6 @@ function resolveMatchingInitialPublicRequests({
 export function buildRequestsExplorerPublicRequestsQueryState({
   filter,
   locale,
-  isProvidersView,
   preferInitialPublicRequests,
   initialPublicRequests,
 }: BuildPublicRequestsQueryStateArgs) {
@@ -55,14 +54,12 @@ export function buildRequestsExplorerPublicRequestsQueryState({
       limit: filter.limit,
       locale,
     }),
-    enabled: !isProvidersView,
-    placeholderData: !isProvidersView
-      ? resolveMatchingInitialPublicRequests({
-        filter,
-        preferInitialPublicRequests,
-        initialPublicRequests,
-      })
-      : undefined,
+    enabled: true,
+    placeholderData: resolveMatchingInitialPublicRequests({
+      filter,
+      preferInitialPublicRequests,
+      initialPublicRequests,
+    }),
   };
 }
 
@@ -79,7 +76,12 @@ export function findOfferRequestId(myOffers: OfferDto[], offerId: string) {
 }
 
 export function resolveRequestsExplorerOfferHref(requestId: string) {
-  return `/requests/${requestId}?offer=1`;
+  return buildWorkspaceRequestOverlayHref({
+    currentSearch: '',
+    requestId,
+    scope: 'market',
+    panel: 'offer',
+  });
 }
 
 export function resolveRequestsExplorerLoginHref(requestId: string) {
