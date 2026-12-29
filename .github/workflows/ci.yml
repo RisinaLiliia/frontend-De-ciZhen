@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - develop
+      - preview/v0.4.0-workspace-platform
     types:
       - opened
       - synchronize
@@ -43,6 +44,9 @@ jobs:
       - name: Lint
         run: npm run lint:strict
 
+      - name: Lint styles
+        run: npm run lint:styles
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -51,6 +55,9 @@ jobs:
 
       - name: Build
         run: npm run build
+
+      - name: Release build (webpack)
+        run: npm run build:webpack
 
       - name: Security audit (prod deps, non-blocking)
         run: npm run security:audit
