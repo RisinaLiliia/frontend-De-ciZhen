@@ -18,13 +18,20 @@ vi.mock('@/lib/api/workspace', () => ({
 
 afterEach(cleanup);
 
-it.each([null, {}, { activity: { points: [] } }])(
+it.each([
+  null,
+  {},
+  { activity: { points: [] } },
+  { activity: { points: [], totals: {}, metrics: {} } },
+])(
   'keeps incomplete statistics out of the workspace view model for response %j',
   async (payload) => {
     fetchStatistics.mockResolvedValueOnce(payload);
     const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     const { result } = renderHook(() => useWorkspaceStatsQuery(), {
-      wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+      wrapper: ({ children }) => (
+        <QueryClientProvider client={client}>{children}</QueryClientProvider>
+      ),
     });
 
     await waitFor(() => expect(result.current.isLoading).toBe(false));
