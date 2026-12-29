@@ -174,6 +174,10 @@ export function useWorkspaceStatsQuery({
         citiesPage: cityListPage,
         citiesLimit: CITY_LIST_PAGE_SIZE,
       });
+      // Even the shared workspace shell reads the activity series and totals.
+      if (!payload?.activity?.totals || !Array.isArray(payload.activity.points)) {
+        throw new Error('Missing workspace statistics activity data');
+      }
       const hydratedPayload = hydrateAuthenticatedStatisticsPayload({
         payload,
         privateOverview,
