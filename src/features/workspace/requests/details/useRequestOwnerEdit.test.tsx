@@ -111,6 +111,10 @@ describe('useRequestOwnerEdit', () => {
         }),
       );
       expect(publishMyRequestMock).toHaveBeenCalledWith('req-1');
+      expect(qcMock.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['workspace-public-summary'] });
+      expect(qcMock.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['workspace-public-snapshot'] });
+      expect(qcMock.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['workspace-requests'] });
+      expect(qcMock.invalidateQueries).toHaveBeenCalledWith({ queryKey: ['workspace-private-overview'] });
     });
   });
 });

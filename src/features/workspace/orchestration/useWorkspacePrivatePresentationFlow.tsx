@@ -245,7 +245,6 @@ const privatePagination = React.useMemo(() => {
 
   const privateMain = isOverviewMode ? (
     <WorkspaceOverviewMain
-      locale={branch.locale}
       t={branch.t}
       currentSearch={currentSearch}
       statisticsModel={overviewStatisticsModel}

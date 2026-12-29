@@ -15,7 +15,7 @@ describe('workspaceInvalidation.model', () => {
     expect(buildWorkspacePublicRequestLifecycleQueryKeys()).toEqual([
       ['requests-explorer-public'],
       ['requests-public'],
-      ['workspace-public-overview'],
+      ['workspace-public-snapshot'],
       ['workspace-public-summary'],
       ['requests-public-summary-total'],
       ['requests-public-city-activity'],
@@ -35,7 +35,7 @@ describe('workspaceInvalidation.model', () => {
   it('builds owner request mutation query keys', () => {
     expect(buildWorkspaceOwnerRequestMutationQueryKeys()).toContainEqual(['requests-my']);
     expect(buildWorkspaceOwnerRequestMutationQueryKeys()).toContainEqual(['workspace-private-overview']);
-    expect(buildWorkspaceOwnerRequestMutationQueryKeys()).toContainEqual(['workspace-public-overview']);
+    expect(buildWorkspaceOwnerRequestMutationQueryKeys()).toContainEqual(['workspace-public-snapshot']);
   });
 
   it('builds request-scoped decision and offer review query keys', () => {

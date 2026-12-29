@@ -1,11 +1,13 @@
 import * as React from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { buildWorkspaceOwnerRequestMutationQueryKeys } from '@/features/workspace/data/workspaceInvalidation.model';
 import { toast } from 'sonner';
 import type { I18nKey } from '@/lib/i18n/keys';
 import { ApiError } from '@/lib/api/http-error';
 import { createRequest, publishMyRequest, uploadRequestPhotos } from '@/lib/api/requests';
 import type { CreateRequestValues } from '@/features/workspace/requests/create/createRequest.schema';
 import { parseDateSafe, toIsoDayLocal } from '@/lib/utils/date';
-import { buildWorkspaceCreateRequestHref } from '@/features/workspace/requests/workspaceRequestRoute.model';
+import { buildWorkspaceCreateRequestHref, buildWorkspaceRequestEditHref } from '@/features/workspace/requests/workspaceRequestRoute.model';
 
 type Translate = (key: I18nKey) => string;
 
@@ -48,6 +50,7 @@ export function useCreateRequestSubmit({
   onSubmitIntentChange,
   clearDraft,
 }: Params) {
+  const queryClient = useQueryClient();
   return React.useCallback(
     async (values: CreateRequestValues, event?: React.BaseSyntheticEvent) => {
       const submitter = (event?.nativeEvent as SubmitEvent | undefined)?.submitter;
@@ -63,6 +66,7 @@ export function useCreateRequestSubmit({
         return;
       }
 
+      let savedDraftId: string | undefined;
       try {
         if (isDirectProviderFlow) {
           const selected = parseDateSafe(values.preferredDate);
@@ -100,11 +104,12 @@ export function useCreateRequestSubmit({
           price: values.price ?? undefined,
         });
 
+        savedDraftId = response.id;
+        clearDraft();
         if (submitIntent === 'publish') {
           await publishMyRequest(response.id);
         }
 
-        clearDraft();
         toast.success(t(submitIntent === 'publish' ? 'request.published' : 'request.created'));
         router.push(
           submitIntent === 'publish'
@@ -114,13 +119,23 @@ export function useCreateRequestSubmit({
       } catch (error) {
         if (error instanceof ApiError && error.status === 401) {
           toast.message(t('requestDetails.loginRequired'));
-          const nextPath = buildCreateRequestNextPath(searchParams, submitIntent);
+          const nextPath = savedDraftId
+            ? buildWorkspaceRequestEditHref({ currentSearch: '', requestId: savedDraftId })
+            : buildCreateRequestNextPath(searchParams, submitIntent);
           router.push(`/auth/login?next=${encodeURIComponent(nextPath)}`);
           return;
         }
         const message = error instanceof Error ? error.message : t('common.loadError');
         toast.error(message);
+        if (savedDraftId) {
+          router.push(buildWorkspaceRequestEditHref({ currentSearch: '', requestId: savedDraftId }));
+        }
       } finally {
+        if (savedDraftId) {
+          for (const queryKey of buildWorkspaceOwnerRequestMutationQueryKeys()) {
+            void queryClient.invalidateQueries({ queryKey });
+          }
+        }
         onSubmitIntentChange(null);
       }
     },
@@ -132,6 +147,7 @@ export function useCreateRequestSubmit({
       isDirectProviderFlow,
       onSubmitIntentChange,
       photoItems,
+      queryClient,
       router,
       searchParams,
       t,

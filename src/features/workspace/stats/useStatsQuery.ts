@@ -174,6 +174,17 @@ export function useWorkspaceStatsQuery({
         citiesPage: cityListPage,
         citiesLimit: CITY_LIST_PAGE_SIZE,
       });
+      // The shared shell reads these sections even when statistics is not the active tab.
+      if (
+        !payload?.activity?.totals ||
+        !payload.activity.metrics ||
+        !Array.isArray(payload.activity.points) ||
+        !payload.profileFunnel ||
+        !Array.isArray(payload.demand?.categories) ||
+        !Array.isArray(payload.demand?.cities)
+      ) {
+        throw new Error('Incomplete workspace statistics response');
+      }
       const hydratedPayload = hydrateAuthenticatedStatisticsPayload({
         payload,
         privateOverview,

@@ -6,6 +6,7 @@ on:
     branches:
       - main
       - develop
+      - preview/v0.4.0-workspace-platform
     types:
       - opened
       - synchronize
@@ -43,6 +44,9 @@ jobs:
       - name: Lint
         run: npm run lint:strict
 
+      - name: Lint styles
+        run: npm run lint:styles
+
       - name: Typecheck
         run: npm run typecheck
 
@@ -52,12 +56,16 @@ jobs:
       - name: Build
         run: npm run build
 
+      - name: Release build (webpack)
+        run: npm run build:webpack
+
       - name: Security audit (prod deps, non-blocking)
         run: npm run security:audit
         continue-on-error: true
 
+  # Playwright 1.58.2 cannot install Chromium dependencies on Ubuntu 26.04.
   e2e-critical:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 35
     needs: quality
     env:
@@ -92,7 +100,7 @@ jobs:
           retention-days: 7
 
   a11y-smoke:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 30
     needs: quality
     env:
