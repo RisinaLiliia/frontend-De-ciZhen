@@ -9,6 +9,19 @@ It is the concrete checklist for deciding whether the branch is safe to merge, h
 
 ## Current Status
 
+The 2026-12-29 integration of `main` (`4fa0073`) into Preview (`b30ed26`)
+preserved the Preview tree `39f3422a` before CI fixes. It retained the workspace
+changes from #177 and #178, which #179 and #180 had reverted on main.
+The release review must cover the full diff from main, including status colors,
+statistics, profiles, and legacy links.
+
+The July readiness assessment below is historical. Before merging #193, complete
+the remaining work in the [convergence strategy](../WORKSPACE_FRONTEND_CONVERGENCE_STRATEGY.md),
+verify Actions and Profile independently, and record browser QA and backend
+compatibility on the final candidate.
+
+## July 2026 baseline
+
 As of `2026-07-18`:
 
 - phases 1-7 of the workspace refactor roadmap are effectively complete on the frontend refactor line
