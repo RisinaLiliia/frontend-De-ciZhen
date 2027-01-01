@@ -11,10 +11,10 @@ export function buildResetPasswordSchema(t: Translate) {
         .min(1, t('auth.errorPasswordRequired'))
         .min(8, t('auth.errorPasswordMin'))
         .max(64, t('auth.errorPasswordMin'))
-        .regex(/[A-ZА-ЯЁ]/, t('auth.passwordRuleUpper'))
-        .regex(/[a-zа-яё]/, t('auth.passwordRuleLower'))
+        .regex(/[\p{Lu}]/u, t('auth.passwordRuleUpper'))
+        .regex(/[\p{Ll}]/u, t('auth.passwordRuleLower'))
         .regex(/\d/, t('auth.passwordRuleDigit'))
-        .regex(/[^A-Za-zА-Яа-яЁё0-9]/, t('auth.passwordRuleSymbol')),
+        .regex(/[^\p{L}\p{N}]/u, t('auth.passwordRuleSymbol')),
       confirmPassword: z.string().min(1, t('auth.errorConfirmPasswordRequired')),
     })
     .refine((values) => values.password === values.confirmPassword, {

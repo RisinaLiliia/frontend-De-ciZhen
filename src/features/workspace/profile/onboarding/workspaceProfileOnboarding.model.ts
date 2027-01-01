@@ -74,10 +74,10 @@ export function buildProfileOnboardingSchema(t: (key: I18nKey) => string) {
       .min(1, t(I18N_KEYS.auth.errorPasswordRequired))
       .min(8, t(I18N_KEYS.auth.errorPasswordMin))
       .max(64, t(I18N_KEYS.auth.errorPasswordMin))
-      .regex(/[A-ZА-ЯЁ]/, t(I18N_KEYS.auth.passwordRuleUpper))
-      .regex(/[a-zа-яё]/, t(I18N_KEYS.auth.passwordRuleLower))
+      .regex(/[\p{Lu}]/u, t(I18N_KEYS.auth.passwordRuleUpper))
+      .regex(/[\p{Ll}]/u, t(I18N_KEYS.auth.passwordRuleLower))
       .regex(/\d/, t(I18N_KEYS.auth.passwordRuleDigit))
-      .regex(/[^A-Za-zА-Яа-яЁё0-9]/, t(I18N_KEYS.auth.passwordRuleSymbol)),
+      .regex(/[^\p{L}\p{N}]/u, t(I18N_KEYS.auth.passwordRuleSymbol)),
     acceptPrivacyPolicy: z.boolean().refine((value) => value === true, t(I18N_KEYS.auth.errorAcceptPolicyRequired)),
   });
 }
@@ -127,10 +127,10 @@ export function resolveProfileServiceCategoryKey(serviceKey: string | undefined 
 export function buildPasswordChecks(password: string) {
   return {
     length: password.length >= 8,
-    upper: /[A-ZА-ЯЁ]/.test(password),
-    lower: /[a-zа-яё]/.test(password),
+    upper: /[\p{Lu}]/u.test(password),
+    lower: /[\p{Ll}]/u.test(password),
     digit: /\d/.test(password),
-    symbol: /[^A-Za-zА-Яа-яЁё0-9]/.test(password),
+    symbol: /[^\p{L}\p{N}]/u.test(password),
   };
 }
 

@@ -44,10 +44,10 @@ export function WorkspaceAccountSettingsSection() {
     const value = passwordForm.newPassword;
     return {
       length: value.length >= 8,
-      upper: /[A-ZА-ЯЁ]/.test(value),
-      lower: /[a-zа-яё]/.test(value),
+      upper: /[\p{Lu}]/u.test(value),
+      lower: /[\p{Ll}]/u.test(value),
       digit: /\d/.test(value),
-      symbol: /[^A-Za-zА-Яа-яЁё0-9]/.test(value),
+      symbol: /[^\p{L}\p{N}]/u.test(value),
     };
   }, [passwordForm.newPassword]);
 

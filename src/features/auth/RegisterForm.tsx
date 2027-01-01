@@ -85,10 +85,10 @@ export function RegisterForm() {
   const passwordChecks = React.useMemo(
     () => ({
       length: watchedPassword.length >= 8,
-      upper: /[A-ZА-ЯЁ]/.test(watchedPassword),
-      lower: /[a-zа-яё]/.test(watchedPassword),
+      upper: /[\p{Lu}]/u.test(watchedPassword),
+      lower: /[\p{Ll}]/u.test(watchedPassword),
       digit: /\d/.test(watchedPassword),
-      symbol: /[^A-Za-zА-Яа-яЁё0-9]/.test(watchedPassword),
+      symbol: /[^\p{L}\p{N}]/u.test(watchedPassword),
     }),
     [watchedPassword],
   );
